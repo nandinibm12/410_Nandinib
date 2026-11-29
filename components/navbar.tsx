@@ -15,7 +15,7 @@ export function Navbar() {
   }
   return <header className="nav-wrap"><nav className="nav container">
     <Link href="/" className="brand"><span className="brand-mark">G</span> gather<span className="brand-dot">.</span></Link>
-    <div className="nav-links"><Link href="/events">Explore</Link>{user?.role === "ADMIN" && <Link href="/admin/events">Admin</Link>}
+    <div className="nav-links"><Link href="/events">Explore</Link>{user && <Link href="/admin/events">Create event</Link>}
       {user ? <><span className="nav-user">{user.name}</span><button className="link-button" onClick={logout}>Sign out</button></> : <><Link href="/login">Sign in</Link><Link className="nav-cta" href="/register">Get started</Link></>}
     </div>
   </nav></header>;
