@@ -336,7 +336,7 @@ export function LilyBouquet() {
         ctx.translate(x, y);
         ctx.rotate(flower.rotation + sway * 0.045);
         ctx.globalAlpha = Math.min(1, progress * 1.25);
-        const size = flower.scale * Math.min(width / 780, height / 590, 1.1) * 1.28;
+        const size = flower.scale * Math.min(width / 1000, height / 590, 1.1);
         ctx.drawImage(flower.cache, -280 * size, -280 * size, 560 * size, 560 * size);
         ctx.restore();
       });
