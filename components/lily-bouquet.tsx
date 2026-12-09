@@ -284,7 +284,7 @@ export function LilyBouquet() {
   }, []);
 
   return (
-    <div style={{ width: "100%", height: "min(430px, 65vw)", minHeight: 290, overflow: "hidden", borderRadius: 8, background: "#09080f" }}>
+    <div style={{ width: "100%", height: "100svh", minHeight: "100vh", overflow: "hidden", borderRadius: 8, background: "#09080f" }}>
       <canvas
         ref={canvasRef}
         aria-label="Animated bouquet of pink Stargazer lilies. Tap to replay the drawing."
