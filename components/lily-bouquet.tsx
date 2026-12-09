@@ -5,10 +5,9 @@ import { useEffect, useRef } from "react";
 type Flower = {
   x: number;
   y: number;
-  scale: number;
   rotation: number;
-  delay: number;
   tilt: number;
+  delay: number;
   closed?: boolean;
   cache: HTMLCanvasElement;
 };
@@ -28,215 +27,189 @@ function makeFlowerCanvas(closed: boolean, random: () => number) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return canvas;
 
-  const cx = 280;
-  const cy = 280;
-  ctx.translate(cx, cy);
+  ctx.translate(280, 280);
+  const R = 180;
 
   if (closed) {
     ctx.save();
-    ctx.rotate(-0.16);
-    const bud = ctx.createLinearGradient(-42, -135, 44, 125);
-    bud.addColorStop(0, "#f4d69a");
-    bud.addColorStop(0.35, "#c7d47a");
-    bud.addColorStop(0.68, "#d58a91");
-    bud.addColorStop(1, "#6c3549");
+    ctx.rotate(-0.12);
+    const bud = ctx.createLinearGradient(-36, -R, 38, R * 0.68);
+    bud.addColorStop(0, "#d9e59a");
+    bud.addColorStop(0.38, "#b8c96e");
+    bud.addColorStop(0.7, "#d98c9d");
+    bud.addColorStop(1, "#8e0f45");
     ctx.fillStyle = bud;
     ctx.beginPath();
-    ctx.moveTo(0, 122);
-    ctx.bezierCurveTo(-62, 60, -72, -64, -26, -142);
-    ctx.quadraticCurveTo(0, -178, 27, -142);
-    ctx.bezierCurveTo(75, -62, 58, 60, 0, 122);
+    ctx.moveTo(0, R * 0.68);
+    ctx.bezierCurveTo(-58, 72, -63, -105, -25, -R * 0.82);
+    ctx.quadraticCurveTo(0, -R, 25, -R * 0.82);
+    ctx.bezierCurveTo(66, -105, 57, 72, 0, R * 0.68);
     ctx.closePath();
     ctx.fill();
-    for (let ridge = -2; ridge <= 2; ridge++) {
+    for (let i = -2; i <= 2; i++) {
       ctx.beginPath();
-      ctx.moveTo(ridge * 7, 105);
-      ctx.bezierCurveTo(ridge * 15 - 15, 15, ridge * 12 - 10, -95, ridge * 8, -145);
-      ctx.strokeStyle = ridge === 0 ? "rgba(255,238,190,.72)" : "rgba(91,83,48,.34)";
-      ctx.lineWidth = ridge === 0 ? 3 : 5;
+      ctx.moveTo(i * 7, R * 0.62);
+      ctx.bezierCurveTo(i * 11 - 10, 5, i * 10, -R * 0.55, i * 8, -R * 0.8);
+      ctx.strokeStyle = i === 0 ? "rgba(245,244,179,.72)" : "rgba(61,92,44,.45)";
+      ctx.lineWidth = i === 0 ? 2 : 4;
       ctx.stroke();
     }
-    ctx.strokeStyle = "rgba(255,219,204,.68)";
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(247,168,204,.6)";
+    ctx.lineWidth = 2;
     ctx.stroke();
     ctx.restore();
     return canvas;
   }
 
-  // Three broad outer petals and three narrower inner petals. Each is
-  // individually foreshortened and curled, rather than forming a flat star.
+  // Six petals share a tight base. Three broad and three narrow petals
+  // alternate, with independent foreshortening and curl.
+  const foreshorten = [0.78, 0.94, 0.68, 0.84, 0.72, 1];
+  const curls = [-0.1, 0.12, -0.16, 0.08, 0.14, -0.08];
   for (let i = 0; i < 6; i++) {
     ctx.save();
-    const angle = (Math.PI * 2 * i) / 6 + (i % 2 ? 0.16 : -0.12);
-    ctx.rotate(angle);
-    const wide = i % 2 === 0;
-    const half = wide ? 34 : 25;
-    const length = wide ? 178 : 163;
-    const perspective = [0.78, 1.0, 0.66, 0.9, 0.72, 1.0][i];
-    ctx.scale(1, perspective);
+    ctx.rotate((Math.PI * 2 * i) / 6 + curls[i]);
+    ctx.scale(i % 2 === 0 ? 1 : 0.86, foreshorten[i]);
+    const half = R * 0.275;
+    const tipX = (i % 2 === 0 ? -0.035 : 0.045) * R;
 
-    // Soft contact shadow underneath each overlapping petal.
-    ctx.save();
-    ctx.translate(0, 5);
+    // Contact shadow creates depth where the petals overlap at the throat.
     ctx.beginPath();
-    ctx.moveTo(-8, 22);
-    ctx.bezierCurveTo(-half * 1.2, -22, -half * 1.45, -length * 0.68, -8, -length);
-    ctx.quadraticCurveTo(half * 0.45, -length * 0.91, half * 0.55, -length * 0.72);
-    ctx.bezierCurveTo(half * 1.25, -length * 0.35, half * 0.85, -35, 8, 22);
+    ctx.moveTo(-4, 15);
+    ctx.bezierCurveTo(-half * 0.7, -R * 0.18, -half, -R * 0.45, -half * 0.48, -R * 0.78);
+    ctx.quadraticCurveTo(tipX - 8, -R * 1.08, tipX, -R);
+    ctx.quadraticCurveTo(tipX + 12, -R * 1.05, half * 0.52, -R * 0.77);
+    ctx.bezierCurveTo(half, -R * 0.43, half * 0.72, -R * 0.16, 4, 15);
     ctx.closePath();
-    ctx.fillStyle = "rgba(38,4,26,.78)";
-    ctx.shadowColor = "#28051d";
-    ctx.shadowBlur = 15;
+    ctx.fillStyle = "rgba(40,3,24,.68)";
+    ctx.shadowColor = "#260219";
+    ctx.shadowBlur = 12;
     ctx.fill();
-    ctx.restore();
+    ctx.shadowBlur = 0;
 
-    const petal = ctx.createLinearGradient(-half, -length, half, 38);
-    petal.addColorStop(0, "#6f123d");
-    petal.addColorStop(0.18, "#a20d50");
-    petal.addColorStop(0.48, "#c20b5a");
-    petal.addColorStop(0.74, "#8e0b49");
-    petal.addColorStop(1, "#390a2c");
-    ctx.fillStyle = petal;
+    const fill = ctx.createLinearGradient(-half, -R, half, 22);
+    fill.addColorStop(0, "#8e0f45");
+    fill.addColorStop(0.48, "#e0286e");
+    fill.addColorStop(0.82, "#b91b5b");
+    fill.addColorStop(1, "#8e0f45");
+    ctx.fillStyle = fill;
     ctx.beginPath();
-    ctx.moveTo(0, 28);
-    ctx.bezierCurveTo(-half * 0.72, -8, -half * 1.16, -length * 0.55, -half * 0.34, -length * 0.91);
-    ctx.quadraticCurveTo(-half * 0.08, -length * 1.12, 3, -length);
-    ctx.quadraticCurveTo(half * 0.08, -length * 1.15, half * 0.38, -length * 0.94);
-    ctx.bezierCurveTo(half * 1.2, -length * 0.53, half * 0.75, -8, 0, 28);
+    ctx.moveTo(0, 18);
+    ctx.bezierCurveTo(-half * 0.72, -R * 0.16, -half, -R * 0.45, -half * 0.48, -R * 0.78);
+    ctx.quadraticCurveTo(tipX - 8, -R * 1.08, tipX, -R);
+    ctx.quadraticCurveTo(tipX + 12, -R * 1.05, half * 0.52, -R * 0.77);
+    ctx.bezierCurveTo(half, -R * 0.43, half * 0.72, -R * 0.16, 0, 18);
     ctx.closePath();
     ctx.fill();
 
-    // Yellow throat streak, dark midrib and its fine luminous ridge.
-    const streak = ctx.createLinearGradient(0, 4, 0, -length * 0.58);
-    streak.addColorStop(0, "rgba(248,218,105,.95)");
-    streak.addColorStop(0.45, "rgba(235,190,89,.76)");
-    streak.addColorStop(1, "rgba(242,195,116,0)");
+    // Narrow tapered yellow-green stripe from the petal base to 55% of R.
+    const stripe = ctx.createLinearGradient(0, 0, 0, -R * 0.55);
+    stripe.addColorStop(0, "#d7dc69");
+    stripe.addColorStop(0.7, "rgba(183,198,75,.9)");
+    stripe.addColorStop(1, "rgba(183,198,75,0)");
     ctx.beginPath();
-    ctx.moveTo(-4, 3);
-    ctx.quadraticCurveTo(-9, -length * 0.25, -2, -length * 0.59);
-    ctx.quadraticCurveTo(8, -length * 0.3, 4, 3);
+    ctx.moveTo(-1.5, 8);
+    ctx.quadraticCurveTo(-5, -R * 0.23, -1, -R * 0.55);
+    ctx.quadraticCurveTo(3, -R * 0.28, 1.5, 8);
     ctx.closePath();
-    ctx.fillStyle = streak;
+    ctx.fillStyle = stripe;
     ctx.fill();
 
+    // Thin pale edge and raised, shadowed midrib.
     ctx.beginPath();
-    ctx.moveTo(0, 20);
-    ctx.bezierCurveTo(-5, -length * 0.28, 4, -length * 0.68, 0, -length * 0.98);
-    ctx.strokeStyle = "rgba(46,3,30,.8)";
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(4, 12);
-    ctx.bezierCurveTo(9, -length * 0.25, 7, -length * 0.66, 5, -length * 0.94);
-    ctx.strokeStyle = "rgba(255,203,185,.62)";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Pale, narrow edge piping.
-    ctx.beginPath();
-    ctx.moveTo(-half * 0.34, -length * 0.91);
-    ctx.quadraticCurveTo(-half * 1.16, -length * 0.55, -half * 0.72, -8);
-    ctx.moveTo(half * 0.38, -length * 0.94);
-    ctx.quadraticCurveTo(half * 1.2, -length * 0.53, half * 0.75, -8);
-    ctx.strokeStyle = "rgba(255,211,220,.76)";
+    ctx.moveTo(-half * 0.48, -R * 0.78);
+    ctx.quadraticCurveTo(-half, -R * 0.45, -half * 0.72, -R * 0.16);
+    ctx.moveTo(half * 0.52, -R * 0.77);
+    ctx.quadraticCurveTo(half, -R * 0.43, half * 0.72, -R * 0.16);
+    ctx.strokeStyle = "#f7a8cc";
     ctx.lineWidth = 2;
     ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, 12);
+    ctx.bezierCurveTo(-3, -R * 0.24, 4, -R * 0.62, tipX, -R);
+    ctx.strokeStyle = "rgba(65,3,34,.72)";
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(3, 5);
+    ctx.quadraticCurveTo(8, -R * 0.28, tipX + 3, -R * 0.68);
+    ctx.strokeStyle = "rgba(255,211,222,.48)";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
 
-    // Dense, irregular freckles, concentrated toward the petal throat.
-    for (let dot = 0; dot < 190; dot++) {
+    // Round, high-contrast freckles, heavier near the lower half.
+    for (let dot = 0; dot < 165; dot++) {
       const t = Math.pow(random(), 0.72);
-      const yy = -12 - t * length * 0.76;
-      const envelope = Math.sin(Math.PI * (t * 0.83 + 0.08));
-      const xx = (random() - 0.5) * half * 1.55 * envelope;
-      const radius = 0.55 + random() * (t < 0.48 ? 2.3 : 1.3);
+      const yy = -8 - t * R * 0.76;
+      const widthAt = half * Math.sin(Math.PI * (0.08 + t * 0.84));
+      const xx = (random() - 0.5) * widthAt * 1.8;
+      const radius = 0.8 + random() * (t < 0.5 ? 1.8 : 1.2);
       ctx.beginPath();
-      ctx.ellipse(xx, yy, radius, radius * (0.7 + random()), random() * Math.PI, 0, Math.PI * 2);
-      ctx.fillStyle = random() > 0.2 ? "rgba(48,3,29,.82)" : "rgba(245,158,183,.72)";
+      ctx.arc(xx, yy, radius, 0, Math.PI * 2);
+      ctx.fillStyle = "#6d0a2e";
       ctx.fill();
     }
 
-    // Fine, random grain and stitched micro-strokes across the petal surface.
-    for (let stitch = 0; stitch < 1450; stitch++) {
+    // Random grain stitches and short, translucent hairs at the margins.
+    for (let stitch = 0; stitch < 1050; stitch++) {
       const t = random();
-      const yy = -8 - t * length * 0.91;
-      const spread = half * (0.12 + 0.65 * Math.sin(Math.PI * t));
+      const yy = -6 - t * R * 0.92;
+      const spread = half * (0.12 + 0.82 * Math.sin(Math.PI * t));
       const xx = (random() - 0.5) * spread * 2;
-      const len = 1.5 + random() * 5.5;
       ctx.beginPath();
       ctx.moveTo(xx, yy);
-      ctx.lineTo(xx + (random() - 0.5) * 2.2, yy - len);
-      ctx.strokeStyle = random() > 0.48 ? "rgba(255,203,221,.16)" : "rgba(35,2,25,.22)";
-      ctx.lineWidth = 0.35 + random() * 0.55;
+      ctx.lineTo(xx + (random() - 0.5) * 2, yy - 1.5 - random() * 4);
+      ctx.strokeStyle = random() > 0.5 ? "rgba(255,220,235,.13)" : "rgba(49,2,28,.2)";
+      ctx.lineWidth = 0.35;
       ctx.stroke();
     }
-
-    // Thousands of fine, individually randomized cilia along both margins.
-    for (let hair = 0; hair < 360; hair++) {
+    for (let hair = 0; hair < 250; hair++) {
       const t = random();
-      const yy = -10 - t * length * 0.86;
-      const edge = half * (0.34 + 0.54 * Math.sin(Math.PI * (t * 0.9 + 0.04)));
+      const yy = -8 - t * R * 0.88;
+      const edge = half * (0.12 + 0.82 * Math.sin(Math.PI * t));
       const side = random() > 0.5 ? 1 : -1;
-      const xx = side * (edge + (random() - 0.5) * 4);
-      const out = 2 + random() * 13;
+      const xx = side * (edge + random() * 2);
+      const length = 1.5 + random() * 6;
       ctx.beginPath();
       ctx.moveTo(xx, yy);
-      ctx.quadraticCurveTo(xx + side * out * 0.45, yy - out * 0.35, xx + side * out, yy - out * (0.45 + random() * 0.8));
-      ctx.strokeStyle = random() > 0.35 ? "rgba(238,225,255,.62)" : "rgba(255,186,217,.48)";
-      ctx.lineWidth = 0.35 + random() * 0.55;
-      ctx.shadowColor = "#e8caff";
-      ctx.shadowBlur = random() * 3.5;
+      ctx.quadraticCurveTo(xx + side * length * 0.5, yy - length * 0.3, xx + side * length, yy - length * 0.65);
+      ctx.strokeStyle = "rgba(239,225,255,.28)";
+      ctx.lineWidth = 0.35;
       ctx.stroke();
-      ctx.shadowBlur = 0;
     }
 
-    // Wavy, backward-flicked tip and curled rim highlight.
+    // Back-curled pointed tip.
     ctx.beginPath();
-    ctx.moveTo(-half * 0.34, -length * 0.91);
-    ctx.quadraticCurveTo(-half * 0.12, -length * 1.13, 3, -length);
-    ctx.quadraticCurveTo(half * 0.48, -length * 1.18, half * 0.38, -length * 0.94);
-    ctx.strokeStyle = "rgba(255,220,229,.62)";
-    ctx.lineWidth = 2;
+    ctx.moveTo(tipX - 7, -R * 0.94);
+    ctx.quadraticCurveTo(tipX + 16, -R * 1.1, tipX + 2, -R);
+    ctx.strokeStyle = "rgba(255,220,235,.58)";
+    ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.restore();
   }
 
-  const throat = ctx.createRadialGradient(0, 0, 2, 0, 0, 58);
-  throat.addColorStop(0, "#f7f0a0");
-  throat.addColorStop(0.32, "#c6cf63");
-  throat.addColorStop(0.72, "rgba(154,169,65,.68)");
-  throat.addColorStop(1, "rgba(107,137,43,0)");
-  ctx.fillStyle = throat;
-  ctx.beginPath();
-  ctx.arc(0, 0, 58, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Long arching filaments with prominent pollen-heavy anthers.
+  // No central yellow radial glow. Six filaments all sweep toward one side.
   for (let i = 0; i < 6; i++) {
-    const angle = (Math.PI * 2 * i) / 6 + 0.18;
-    const sx = Math.cos(angle) * 8;
-    const sy = Math.sin(angle) * 8;
-    const reach = 108 + (i % 3) * 16;
-    const ex = Math.cos(angle + (i - 2.5) * 0.025) * reach;
-    const ey = Math.sin(angle) * reach - 20;
+    const startX = (i - 2.5) * 3;
+    const startY = 1 + i * 1.2;
+    const endX = 34 + i * 8;
+    const endY = -R * (0.48 + (i % 3) * 0.035);
     ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.bezierCurveTo(ex * 0.3 - 8, ey * 0.45 - 22, ex * 0.82 + 14, ey * 0.78 - 16, ex, ey);
-    ctx.strokeStyle = "#e4d69a";
-    ctx.lineWidth = 3;
+    ctx.moveTo(startX, startY);
+    ctx.bezierCurveTo(startX + 22, -20, endX - 20, endY - 20, endX, endY);
+    ctx.strokeStyle = "#c9d16d";
+    ctx.lineWidth = 2.5;
     ctx.stroke();
+    ctx.save();
+    ctx.translate(endX, endY);
+    ctx.rotate(-0.32);
     ctx.beginPath();
-    ctx.ellipse(ex, ey, 9, 17, angle + 0.2, 0, Math.PI * 2);
-    ctx.fillStyle = "#8f3b22";
+    ctx.ellipse(0, 0, R * 0.06, R * 0.0175, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "#a95a32";
     ctx.fill();
-    ctx.strokeStyle = "#e7a65c";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#e7ad6c";
+    ctx.lineWidth = 1;
     ctx.stroke();
-    for (let grain = 0; grain < 18; grain++) {
-      ctx.beginPath();
-      ctx.arc(ex + (random() - 0.5) * 12, ey + (random() - 0.5) * 23, 0.8, 0, Math.PI * 2);
-      ctx.fillStyle = "#f0bd70";
-      ctx.fill();
-    }
+    ctx.restore();
   }
   return canvas;
 }
@@ -267,64 +240,57 @@ export function LilyBouquet() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       flowers = [
-        { x: 0.18, y: 0.39, scale: 0.9, rotation: -0.56, tilt: -0.22, delay: 1.1, cache: makeFlowerCanvas(false, random) },
-        { x: 0.5, y: 0.31, scale: 1.02, rotation: 0.12, tilt: 0.12, delay: 0.2, cache: makeFlowerCanvas(false, random) },
-        { x: 0.82, y: 0.4, scale: 0.88, rotation: 0.64, tilt: 0.3, delay: 2.0, cache: makeFlowerCanvas(false, random) },
-        { x: 0.72, y: 0.61, scale: 0.5, rotation: 0.9, tilt: 0.1, delay: 3.2, closed: true, cache: makeFlowerCanvas(true, random) },
+        { x: 0.32, y: 0.17, rotation: -0.61, tilt: 0.76, delay: 0.2, cache: makeFlowerCanvas(false, random) },
+        { x: 0.68, y: 0.19, rotation: 0.61, tilt: 0.76, delay: 1.1, cache: makeFlowerCanvas(false, random) },
+        { x: 0.5, y: 0.45, rotation: 0.05, tilt: 0.92, delay: 2.0, cache: makeFlowerCanvas(false, random) },
+        { x: 0.84, y: 0.42, rotation: 0.1, tilt: 0.78, delay: 3.0, closed: true, cache: makeFlowerCanvas(true, random) },
       ];
     };
 
-    const drawStem = (flower: Flower, sway: number) => {
-      const baseX = width * 0.5 + sway * 10;
-      const baseY = height * 0.94;
-      const tipX = width * flower.x + sway * 14;
-      const tipY = height * flower.y + 42;
+    const drawStem = (flower: Flower, sway: number, bloomSize: number) => {
+      const baseX = width * (0.5 + sway * 0.008);
+      const baseY = height * 0.79;
+      const tipX = width * flower.x + sway * 10;
+      const tipY = height * flower.y + (flower.closed ? 122 : 12) * bloomSize;
       ctx.beginPath();
       ctx.moveTo(baseX, baseY);
-      ctx.bezierCurveTo(baseX - 24, baseY - 90, tipX + 34, tipY + 80, tipX, tipY);
+      ctx.bezierCurveTo(baseX - 18, baseY - 58, tipX + 28, tipY + 52, tipX, tipY);
       ctx.strokeStyle = "#426b42";
-      ctx.lineWidth = 10;
+      ctx.lineWidth = 9;
       ctx.lineCap = "round";
       ctx.stroke();
 
-      // Long, narrow leaves branching from the compact, thick stems.
       for (let leaf = 0; leaf < 2; leaf++) {
-        const direction = leaf === 0 ? -1 : 1;
-        const lx = baseX + direction * (32 + leaf * 5);
-        const ly = baseY - 72 - leaf * 70;
+        const side = leaf === 0 ? -1 : 1;
+        const lx = baseX + side * (22 + leaf * 8);
+        const ly = baseY - 45 - leaf * 45;
         ctx.save();
         ctx.translate(lx, ly);
-        ctx.rotate(direction * (leaf === 0 ? -0.48 : 0.5));
-        const leafFill = ctx.createLinearGradient(-9, 0, 10, -112);
+        ctx.rotate(side * 0.42);
+        const leafFill = ctx.createLinearGradient(-7, 0, 8, -90);
         leafFill.addColorStop(0, "#244b35");
-        leafFill.addColorStop(0.5, "#5e8b4b");
+        leafFill.addColorStop(0.5, "#65934c");
         leafFill.addColorStop(1, "#294b36");
         ctx.fillStyle = leafFill;
         ctx.beginPath();
-        ctx.moveTo(0, 12);
-        ctx.bezierCurveTo(-24, -24, -13, -88, 0, -118);
-        ctx.bezierCurveTo(17, -82, 24, -30, 0, 12);
-        ctx.fill();
-        ctx.beginPath();
         ctx.moveTo(0, 8);
-        ctx.quadraticCurveTo(2, -54, 0, -112);
-        ctx.strokeStyle = "rgba(190,211,125,.55)";
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
+        ctx.bezierCurveTo(-17, -20, -9, -70, 0, -94);
+        ctx.bezierCurveTo(12, -67, 17, -22, 0, 8);
+        ctx.fill();
         ctx.restore();
       }
     };
 
     const draw = (now: number) => {
       const elapsed = (now - start) / 1000;
-      const reveal = Math.min(1, elapsed / 10);
       const sway = elapsed > 10 ? Math.sin((elapsed - 10) * 0.65) * 0.65 : 0;
       ctx.clearRect(0, 0, width, height);
       ctx.fillStyle = "#09080f";
       ctx.fillRect(0, 0, width, height);
 
+      const bloomSize = (width * 0.3) / 180;
       flowers.forEach((flower) => {
-        if (elapsed >= flower.delay) drawStem(flower, sway);
+        if (elapsed >= flower.delay) drawStem(flower, sway, bloomSize);
       });
 
       flowers.forEach((flower, index) => {
@@ -335,16 +301,16 @@ export function LilyBouquet() {
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(flower.rotation + sway * 0.045);
+        ctx.scale(flower.tilt, 1);
         ctx.globalAlpha = Math.min(1, progress * 1.25);
-        const size = flower.scale * Math.min(width / 1000, height / 590, 1.1);
-        ctx.drawImage(flower.cache, -280 * size, -280 * size, 560 * size, 560 * size);
+        ctx.drawImage(flower.cache, -280 * bloomSize, -280 * bloomSize, 560 * bloomSize, 560 * bloomSize);
         ctx.restore();
       });
 
       const glow = Math.max(0, Math.min(1, (elapsed - 7.5) / 2.5));
       if (glow > 0) {
-        const halo = ctx.createRadialGradient(width * 0.5, height * 0.39, 8, width * 0.5, height * 0.39, width * 0.48);
-        halo.addColorStop(0, `rgba(207,165,235,${0.14 * glow})`);
+        const halo = ctx.createRadialGradient(width * 0.5, height * 0.36, 8, width * 0.5, height * 0.36, width * 0.48);
+        halo.addColorStop(0, `rgba(207,165,235,${0.1 * glow})`);
         halo.addColorStop(1, "rgba(207,165,235,0)");
         ctx.fillStyle = halo;
         ctx.fillRect(0, 0, width, height);
@@ -371,7 +337,7 @@ export function LilyBouquet() {
     <div style={{ width: "100%", height: "100svh", minHeight: "100vh", overflow: "hidden", background: "#09080f" }}>
       <canvas
         ref={canvasRef}
-        aria-label="Animated bouquet of richly textured pink Stargazer lilies. Tap to replay the drawing."
+        aria-label="Animated bouquet of pink Stargazer lilies. Tap to replay the drawing."
         role="img"
         style={{ display: "block", width: "100%", height: "100%", cursor: "pointer", touchAction: "manipulation" }}
       />
