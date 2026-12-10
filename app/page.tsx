@@ -48,7 +48,7 @@ export default async function HomePage() {
         <div className="hero-scroll"><span /> SCROLL TO DISCOVER</div>
       </section>
 
-      <section className="intro-strip">
+      <section className="intro-strip" id="idea">
         <div className="container intro-inner"><span>01 — THE IDEA</span><p>Less scrolling. More <em>showing up.</em></p><span>BUILT FOR CONNECTION</span></div>
       </section>
 
