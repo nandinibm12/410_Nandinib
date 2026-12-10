@@ -229,6 +229,7 @@ export function LilyBouquet() {
     let dpr = 1;
     const random = seededRandom(4102026);
     let flowers: Flower[] = [];
+    let motes: { x: number; y: number; radius: number; speed: number; phase: number; alpha: number }[] = [];
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
@@ -240,11 +241,19 @@ export function LilyBouquet() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       flowers = [
-        { x: 0.32, y: 0.17, rotation: -0.61, tilt: 0.76, delay: 0.2, cache: makeFlowerCanvas(false, random) },
-        { x: 0.68, y: 0.19, rotation: 0.61, tilt: 0.76, delay: 1.1, cache: makeFlowerCanvas(false, random) },
-        { x: 0.5, y: 0.45, rotation: 0.05, tilt: 0.92, delay: 2.0, cache: makeFlowerCanvas(false, random) },
-        { x: 0.84, y: 0.42, rotation: 0.1, tilt: 0.78, delay: 3.0, closed: true, cache: makeFlowerCanvas(true, random) },
+        { x: 0.29, y: 0.19, rotation: -0.61, tilt: 0.76, delay: 0.2, cache: makeFlowerCanvas(false, random) },
+        { x: 0.71, y: 0.2, rotation: 0.61, tilt: 0.76, delay: 1.1, cache: makeFlowerCanvas(false, random) },
+        { x: 0.5, y: 0.43, rotation: 0.05, tilt: 0.92, delay: 2.0, cache: makeFlowerCanvas(false, random) },
+        { x: 0.82, y: 0.46, rotation: 0.1, tilt: 0.78, delay: 3.0, closed: true, cache: makeFlowerCanvas(true, random) },
       ];
+      motes = Array.from({ length: 54 }, () => ({
+        x: random(),
+        y: random(),
+        radius: 0.45 + random() * 1.5,
+        speed: 0.012 + random() * 0.035,
+        phase: random() * Math.PI * 2,
+        alpha: 0.12 + random() * 0.34,
+      }));
     };
 
     const drawStem = (flower: Flower, sway: number, bloomSize: number) => {
@@ -285,8 +294,32 @@ export function LilyBouquet() {
       const elapsed = (now - start) / 1000;
       const sway = elapsed > 10 ? Math.sin((elapsed - 10) * 0.65) * 0.65 : 0;
       ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = "#09080f";
+
+      // Deep ink backdrop with a restrained plum atmosphere behind the blooms.
+      const backdrop = ctx.createLinearGradient(0, 0, width * 0.12, height);
+      backdrop.addColorStop(0, "#100b18");
+      backdrop.addColorStop(0.48, "#09080f");
+      backdrop.addColorStop(1, "#05070b");
+      ctx.fillStyle = backdrop;
       ctx.fillRect(0, 0, width, height);
+
+      const atmosphere = ctx.createRadialGradient(width * 0.5, height * 0.34, 0, width * 0.5, height * 0.34, width * 0.72);
+      atmosphere.addColorStop(0, "rgba(118,30,78,0.17)");
+      atmosphere.addColorStop(0.48, "rgba(74,35,91,0.08)");
+      atmosphere.addColorStop(1, "rgba(8,7,15,0)");
+      ctx.fillStyle = atmosphere;
+      ctx.fillRect(0, 0, width, height);
+
+      // Fine drifting pollen gives the dark negative space a sense of scale.
+      motes.forEach((mote) => {
+        const driftY = (mote.y - elapsed * mote.speed + 1) % 1;
+        const driftX = mote.x + Math.sin(elapsed * 0.22 + mote.phase) * 0.009;
+        const pulse = 0.72 + Math.sin(elapsed * 0.8 + mote.phase) * 0.28;
+        ctx.beginPath();
+        ctx.arc(driftX * width, driftY * height, mote.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,207,225,${mote.alpha * pulse})`;
+        ctx.fill();
+      });
 
       const bloomSize = (width * 0.3) / 180;
       flowers.forEach((flower) => {
@@ -300,21 +333,20 @@ export function LilyBouquet() {
         const y = height * flower.y;
         ctx.save();
         ctx.translate(x, y);
-        ctx.rotate(flower.rotation + sway * 0.045);
+        const breathing = Math.sin(elapsed * 0.52 + index * 1.7) * 0.012;
+        ctx.rotate(flower.rotation + sway * 0.045 + breathing);
         ctx.scale(flower.tilt, 1);
         ctx.globalAlpha = Math.min(1, progress * 1.25);
         ctx.drawImage(flower.cache, -280 * bloomSize, -280 * bloomSize, 560 * bloomSize, 560 * bloomSize);
         ctx.restore();
       });
 
-      const glow = Math.max(0, Math.min(1, (elapsed - 7.5) / 2.5));
-      if (glow > 0) {
-        const halo = ctx.createRadialGradient(width * 0.5, height * 0.36, 8, width * 0.5, height * 0.36, width * 0.48);
-        halo.addColorStop(0, `rgba(207,165,235,${0.1 * glow})`);
-        halo.addColorStop(1, "rgba(207,165,235,0)");
-        ctx.fillStyle = halo;
-        ctx.fillRect(0, 0, width, height);
-      }
+      // A soft edge vignette keeps attention on the luminous petals.
+      const vignette = ctx.createRadialGradient(width * 0.5, height * 0.42, width * 0.2, width * 0.5, height * 0.42, width * 0.78);
+      vignette.addColorStop(0, "rgba(0,0,0,0)");
+      vignette.addColorStop(1, "rgba(0,0,0,0.48)");
+      ctx.fillStyle = vignette;
+      ctx.fillRect(0, 0, width, height);
       frame = requestAnimationFrame(draw);
     };
 
